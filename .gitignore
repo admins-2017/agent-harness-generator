@@ -1,0 +1,25 @@
+# 脚本输出
+tools.json
+infra-result.json
+doc-analysis.json
+env.json
+
+# Python
+__pycache__/
+*.pyc
+
+# 临时文件
+_*.ps1
+.tmp-*
+
+# 日志
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

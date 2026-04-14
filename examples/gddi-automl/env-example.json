@@ -1,0 +1,237 @@
+{
+  "_meta": {
+    "generatedAt": "2025-01-15T10:00:00Z",
+    "generatedBy": "agent-harness-generator v4",
+    "version": "4.0",
+    "mvpScope": "windows-only"
+  },
+  "os": {
+    "_source": "auto",
+    "type": "windows",
+    "version": "Microsoft Windows NT 10.0.22631.0",
+    "arch": "x64",
+    "psVersion": "5.1.22621.4391"
+  },
+  "tools": {
+    "_source": "auto",
+    "java":   { "name": "java",   "detected": true, "path": "C:\\Program Files\\Java\\jdk-17\\bin\\java.exe",   "version": "17.0.12" },
+    "javac":  { "name": "javac",  "detected": true, "path": "C:\\Program Files\\Java\\jdk-17\\bin\\javac.exe",  "version": "17.0.12" },
+    "maven":  { "name": "maven",  "detected": true, "path": "D:\\kang\\work-app\\apache-maven-3.9.9\\bin\\mvn.cmd", "version": "3.9.9" },
+    "python": { "name": "python", "detected": true, "path": "D:\\kang\\work-app\\python\\python.exe",           "version": "3.12.10" },
+    "node":   { "name": "node",   "detected": true, "path": "C:\\Program Files\\nodejs\\node.exe",              "version": "20.18.0" },
+    "npm":    { "name": "npm",    "detected": true, "path": "C:\\Program Files\\nodejs\\npm.cmd",               "version": "10.8.2" },
+    "git":    { "name": "git",    "detected": true, "path": "C:\\Program Files\\Git\\cmd\\git.exe",             "version": "2.47.1" },
+    "cuda":   { "name": "cuda",   "detected": false, "path": null, "version": null },
+    "ffmpeg": { "name": "ffmpeg", "detected": false, "path": null, "version": null }
+  },
+  "encoding": {
+    "_source": "auto",
+    "consoleCodePage": 936,
+    "chcpCodePage": 936,
+    "mavenOpts": "-Dfile.encoding=UTF-8",
+    "mavenHasUtf8": true,
+    "pythonIoEncoding": "utf-8",
+    "needsUtf8Fix": true
+  },
+  "mirrors": {
+    "_source": "auto",
+    "pip": {
+      "needsMirror": false,
+      "suggested": null,
+      "currentIndex": "https://mirrors.aliyun.com/pypi/simple/"
+    },
+    "npm": {
+      "currentRegistry": "https://registry.npmmirror.com",
+      "needsMirror": false,
+      "suggested": null
+    },
+    "maven": {
+      "settingsXml": "C:\\Users\\10679\\.m2\\settings.xml",
+      "hasAliyunMirror": true
+    }
+  },
+  "project": {
+    "_source": "doc + user",
+    "name": "GDDi AutoML 训推一体化平台",
+    "root": "D:\\kang\\work-app\\project\\ytzy\\yyglpt\\ytzy-automl-pro",
+    "baseFrameworkRoot": null,
+    "description": "面向边缘 AI 芯片的自动化机器学习平台，支持目标检测模型的训练、推理和部署"
+  },
+  "javaModules": {
+    "_source": "doc",
+    "parentPom": "pom.xml",
+    "modules": [
+      { "name": "ml-common",    "type": "library",  "hasApiServer": false },
+      { "name": "ml-framework", "type": "library",  "hasApiServer": false },
+      { "name": "ml-system",    "type": "service",  "hasApiServer": true },
+      { "name": "ml-task",      "type": "service",  "hasApiServer": true },
+      { "name": "ml-dataset",   "type": "service",  "hasApiServer": true },
+      { "name": "ml-model",     "type": "service",  "hasApiServer": true },
+      { "name": "ml-deploy",    "type": "service",  "hasApiServer": true },
+      { "name": "ml-gateway",   "type": "gateway",  "hasApiServer": false }
+    ]
+  },
+  "pythonServices": {
+    "_source": "doc",
+    "interpreter": "D:\\kang\\work-app\\python\\python.exe",
+    "services": [
+      {
+        "name": "ml-train",
+        "deps": ["fastapi", "uvicorn", "celery", "redis", "minio", "pydantic-settings"],
+        "extraPkgs": ["torch --index-url https://download.pytorch.org/whl/cpu", "ultralytics"]
+      },
+      {
+        "name": "ml-inference",
+        "deps": ["fastapi", "uvicorn", "redis", "minio", "pydantic-settings"],
+        "extraPkgs": ["onnxruntime"]
+      },
+      {
+        "name": "ml-multimodal",
+        "deps": ["fastapi", "uvicorn", "redis", "pydantic-settings"],
+        "extraPkgs": []
+      },
+      {
+        "name": "ml-model-convert",
+        "deps": ["fastapi", "uvicorn", "redis", "minio", "pydantic-settings"],
+        "extraPkgs": ["onnx"]
+      },
+      {
+        "name": "ml-data-quality",
+        "deps": ["fastapi", "uvicorn", "redis", "minio", "pydantic-settings"],
+        "extraPkgs": ["numpy", "pandas"]
+      }
+    ],
+    "devTools": ["pytest", "ruff"]
+  },
+  "frontendProject": {
+    "_source": "doc",
+    "name": "ml-admin",
+    "packageJson": "ml-admin/package.json",
+    "framework": "vue3",
+    "uiLibrary": "element-plus"
+  },
+  "infrastructure": [
+    {
+      "_source": "doc + auto",
+      "name": "MySQL",
+      "type": "mysql",
+      "host": "8.146.233.212",
+      "port": 3306,
+      "phase": "mvp",
+      "reachable": true,
+      "database": "amp-pro",
+      "username": "root"
+    },
+    {
+      "_source": "doc + auto",
+      "name": "Redis",
+      "type": "redis",
+      "host": "8.146.233.212",
+      "port": 6379,
+      "phase": "mvp",
+      "reachable": true
+    },
+    {
+      "_source": "doc + auto",
+      "name": "RabbitMQ",
+      "type": "rabbitmq",
+      "host": "49.232.209.209",
+      "port": 10003,
+      "managementPort": 10004,
+      "phase": "mvp",
+      "reachable": true
+    },
+    {
+      "_source": "doc + auto",
+      "name": "MinIO",
+      "type": "minio",
+      "host": "49.232.209.209",
+      "port": 10005,
+      "phase": "mvp",
+      "reachable": true,
+      "bucket": "ml-platform"
+    },
+    {
+      "_source": "doc + auto",
+      "name": "Nacos",
+      "type": "nacos",
+      "host": "8.146.233.212",
+      "port": 8848,
+      "phase": "mvp",
+      "reachable": true,
+      "namespace": "ytzy-admin"
+    }
+  ],
+  "gitConfig": {
+    "_source": "auto + doc",
+    "commitFormat": "feat({service}): {title}",
+    "crlf": "input",
+    "quotepath": false,
+    "i18nCommitEncoding": "utf-8"
+  },
+  "mcpTools": {
+    "_source": "doc",
+    "tools": ["mysql", "redis", "playwright"]
+  },
+  "serviceRegistry": {
+    "_source": "doc",
+    "java": [
+      { "name": "ml-system",  "port": 48080, "module": "ml-system/ml-system-server",   "healthPath": "/actuator/health", "startupTimeout": 120 },
+      { "name": "ml-task",    "port": 48081, "module": "ml-task/ml-task-server",       "healthPath": "/actuator/health", "startupTimeout": 90 },
+      { "name": "ml-dataset", "port": 48082, "module": "ml-dataset/ml-dataset-server", "healthPath": "/actuator/health", "startupTimeout": 90 },
+      { "name": "ml-model",   "port": 48083, "module": "ml-model/ml-model-server",     "healthPath": "/actuator/health", "startupTimeout": 90 },
+      { "name": "ml-deploy",  "port": 48084, "module": "ml-deploy/ml-deploy-server",   "healthPath": "/actuator/health", "startupTimeout": 90 },
+      { "name": "ml-gateway", "port": 48085, "module": "ml-gateway",                    "healthPath": "/actuator/health", "startupTimeout": 60 }
+    ],
+    "python": [
+      { "name": "ml-train",          "port": 8001, "healthPath": "/health", "startupTimeout": 15 },
+      { "name": "ml-inference",       "port": 8002, "healthPath": "/health", "startupTimeout": 15 },
+      { "name": "ml-multimodal",      "port": 8003, "healthPath": "/health", "startupTimeout": 15 },
+      { "name": "ml-model-convert",   "port": 8005, "healthPath": "/health", "startupTimeout": 15 },
+      { "name": "ml-data-quality",    "port": 8006, "healthPath": "/health", "startupTimeout": 15 }
+    ],
+    "frontend": [
+      { "name": "ml-admin", "port": 5173, "healthPath": "/", "startupTimeout": 30 }
+    ]
+  },
+  "serviceDependencyGraph": {
+    "_source": "doc",
+    "ml-system": [],
+    "ml-task": ["ml-system"],
+    "ml-dataset": ["ml-system"],
+    "ml-model": ["ml-system"],
+    "ml-deploy": ["ml-system"],
+    "ml-gateway": ["ml-system"],
+    "ml-train": [],
+    "ml-inference": [],
+    "ml-multimodal": [],
+    "ml-model-convert": [],
+    "ml-data-quality": [],
+    "ml-admin": ["ml-gateway", "ml-system"]
+  },
+  "testing": {
+    "_source": "doc + auto",
+    "playwright": { "installed": false, "browser": "chromium" },
+    "healthCheckInterval": 5,
+    "processManagement": "Start-Process -PassThru -WindowStyle Hidden"
+  },
+  "aiEngine": {
+    "_source": "user",
+    "codex": {
+      "cmd": "codex.cmd",
+      "execArgs": "exec -C {projectRoot} -s danger-full-access --model {model} --level {level} --ephemeral -",
+      "defaultModel": "gpt-5.4",
+      "defaultLevel": "xhigh",
+      "promptVia": "stdin-pipe",
+      "bomFreeUtf8": true,
+      "rateLimitCodes": [409, 503, 429],
+      "rateLimitWaitSec": 30
+    },
+    "claude": {
+      "cmd": "claude",
+      "execArgs": "code --dangerously-skip-permissions -p {promptFile}",
+      "allowedTools": ["Edit", "Read", "Bash", "Write", "MultiEdit", "Glob", "Grep", "LS"],
+      "outputFormat": "json"
+    }
+  }
+}

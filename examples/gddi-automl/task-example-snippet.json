@@ -1,0 +1,113 @@
+{
+  "version": "4.0",
+  "project": "GDDi AutoML 训推一体化平台",
+  "totalTasks": 5,
+  "phases": [
+    "week-1-3: 基础框架搭建",
+    "week-4-6: 核心 CRUD 与数据管理"
+  ],
+  "tasks": [
+    {
+      "id": "W01-J01",
+      "phase": "week-1-3: 基础框架搭建",
+      "domain": "java",
+      "title": "创建 Maven 多模块项目骨架",
+      "description": "创建根 pom.xml（groupId=com.ytzy.ml, packaging=pom），子模块: ml-common, ml-framework, ml-system(含api/server), ml-task(含api/server), ml-dataset(含api/server), ml-model(含api/server), ml-deploy(含api/server), ml-gateway。每个子模块创建 pom.xml + src/main/java 目录结构。",
+      "dependencies": [],
+      "service": "root",
+      "acceptance": [
+        "mvn compile 通过",
+        "所有子模块目录结构正确",
+        "每个 api/server 子模块有独立 pom.xml"
+      ],
+      "e2e_test": "mvn compile",
+      "e2e_services": [],
+      "e2e_api_test": null,
+      "e2e_playwright": null,
+      "e2e_db_verify": null,
+      "status": "pending"
+    },
+    {
+      "id": "W01-J02",
+      "phase": "week-1-3: 基础框架搭建",
+      "domain": "java",
+      "title": "实现 ml-common 公共模块",
+      "description": "在 ml-common 中实现: CommonResult<T>(success/error 静态方法), ErrorCode(code+message), BaseDO(id/createTime/updateTime/deleted/creator/updater), BaseMapperX<T>(extends BaseMapper, 增加 selectList/selectOne/selectCount 便捷方法), PageParam(pageNo/pageSize), PageResult<T>, MQ 消息基类 BaseMQMessage。",
+      "dependencies": ["W01-J01"],
+      "service": "ml-common",
+      "acceptance": [
+        "mvn compile -pl ml-common -am 通过",
+        "CommonResult 有 success() 和 error() 方法",
+        "BaseDO 有 @TableLogic deleted 字段"
+      ],
+      "e2e_test": "mvn compile -pl ml-common -am",
+      "e2e_services": [],
+      "e2e_api_test": null,
+      "e2e_playwright": null,
+      "e2e_db_verify": null,
+      "status": "pending"
+    },
+    {
+      "id": "W03-J01",
+      "phase": "week-1-3: 基础框架搭建",
+      "domain": "java",
+      "title": "ml-system 服务骨架 + Flyway DDL",
+      "description": "在 ml-system-server 中实现: 1) application.yaml + application-local.yaml 配置(Nacos连接); 2) FlywayConfig; 3) V1_0_0__init_core_tables.sql(创建 ml_project, ml_project_member, ml_quota_usage 等核心表); 4) ProjectDO(@TableName, extends BaseDO), ProjectMapper(extends BaseMapperX)空实现; 5) Spring Boot 主类 MlSystemApplication。",
+      "dependencies": ["W01-J02"],
+      "service": "ml-system",
+      "acceptance": [
+        "mvn compile -pl ml-system/ml-system-server -am 通过",
+        "Spring Boot 可启动并连接 Nacos",
+        "Flyway 迁移执行成功，表已创建"
+      ],
+      "e2e_test": "mvn compile -pl ml-system/ml-system-server -am",
+      "e2e_services": ["ml-system"],
+      "e2e_api_test": "Invoke-RestMethod -Uri 'http://localhost:48080/actuator/health' -Method GET",
+      "e2e_playwright": null,
+      "e2e_db_verify": "SELECT COUNT(*) as cnt FROM information_schema.tables WHERE table_schema='amp-pro' AND table_name LIKE 'ml_%'",
+      "status": "pending"
+    },
+    {
+      "id": "W04-J01",
+      "phase": "week-4-6: 核心 CRUD 与数据管理",
+      "domain": "java",
+      "title": "项目管理 CRUD API",
+      "description": "在 ml-system 中实现项目管理完整 CRUD: 1) ProjectCreateReqDTO(name, description, chipPlatformId, modelType, sceneType), ProjectUpdateReqDTO, ProjectRespDTO(含 memberCount, taskCount); 2) ProjectService 接口(createProject, updateProject, getProject, listProjects, deleteProject); 3) ProjectServiceImpl(含配额校验: 查询 ml_quota_usage 的 project_count); 4) ProjectController(@RestController /api/projects): POST创建, GET列表(分页+筛选), GET/{id}详情, PUT/{id}更新, DELETE/{id}删除; 5) ProjectConvert(MapStruct); 6) ErrorCodeConstants(PROJECT_NOT_FOUND, PROJECT_NAME_DUPLICATE)。",
+      "dependencies": ["W03-J01"],
+      "service": "ml-system",
+      "acceptance": [
+        "mvn test -pl ml-system/ml-system-server 通过",
+        "POST /api/projects 创建成功返回项目 ID",
+        "GET /api/projects 返回分页列表",
+        "重复名称创建返回 PROJECT_NAME_DUPLICATE 错误"
+      ],
+      "e2e_test": "mvn compile -pl ml-system/ml-system-server -am && mvn test -pl ml-system/ml-system-server",
+      "e2e_services": ["ml-system"],
+      "e2e_api_test": "Invoke-RestMethod -Uri 'http://localhost:48080/api/projects' -Method POST -Body '{\"name\":\"e2e-test-project\",\"description\":\"E2E测试项目\"}' -ContentType 'application/json'",
+      "e2e_playwright": null,
+      "e2e_db_verify": "SELECT COUNT(*) as cnt FROM ml_project WHERE name='e2e-test-project'",
+      "status": "pending"
+    },
+    {
+      "id": "W04-F01",
+      "phase": "week-4-6: 核心 CRUD 与数据管理",
+      "domain": "frontend",
+      "title": "项目列表页面",
+      "description": "在 ml-admin 中实现项目列表页: 1) src/api/project.ts(projectApi: list/create/update/delete); 2) src/views/project/ProjectList.vue: el-table 展示项目列表(名称/芯片平台/模型类型/创建时间), el-pagination 分页, el-input 搜索框(按名称筛选), '新建项目'按钮; 3) src/views/project/ProjectCreateDialog.vue: el-dialog 新建弹窗(el-form 含 name/description/chipPlatform/modelType/sceneType 字段, 表单验证); 4) 路由注册: /projects → ProjectList。",
+      "dependencies": ["W04-J01"],
+      "service": "ml-admin",
+      "acceptance": [
+        "npm run build 通过",
+        "项目列表页可正常渲染",
+        "新建弹窗表单验证正确",
+        "API 调用与后端对接"
+      ],
+      "e2e_test": "cd ml-admin && npm run build",
+      "e2e_services": ["ml-gateway", "ml-system", "ml-admin"],
+      "e2e_api_test": null,
+      "e2e_playwright": "cd ml-admin && npx playwright test tests/e2e/projects.spec.ts --reporter=list",
+      "e2e_db_verify": null,
+      "status": "pending"
+    }
+  ]
+}

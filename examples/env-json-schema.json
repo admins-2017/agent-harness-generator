@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent Harness Generator env.json Schema v4",
+  "description": "环境快照文件，由 Phase 0a-0d 生成，驱动所有 harness 文件的生成",
+  "type": "object",
+  "required": ["_meta", "os", "tools", "encoding", "mirrors", "project", "infrastructure", "serviceRegistry", "serviceDependencyGraph", "testing", "aiEngine"],
+  "properties": {
+    "_meta": {
+      "type": "object",
+      "required": ["generatedAt", "generatedBy", "version"],
+      "properties": {
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "generatedBy": { "type": "string" },
+        "version": { "type": "string", "const": "4.0" },
+        "mvpScope": { "type": "string", "enum": ["windows-only"] }
+      }
+    },
+    "os": {
+      "type": "object",
+      "required": ["type", "version", "arch", "psVersion"],
+      "properties": {
+        "_source": { "type": "string", "const": "auto" },
+        "type": { "type": "string", "enum": ["windows"] },
+        "version": { "type": "string" },
+        "arch": { "type": "string", "enum": ["x64", "x86"] },
+        "psVersion": { "type": "string" }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "properties": {
+        "_source": { "type": "string", "const": "auto" },
+        "java":   { "$ref": "#/$defs/toolInfo" },
+        "javac":  { "$ref": "#/$defs/toolInfo" },
+        "maven":  { "$ref": "#/$defs/toolInfo" },
+        "python": { "$ref": "#/$defs/toolInfo" },
+        "node":   { "$ref": "#/$defs/toolInfo" },
+        "npm":    { "$ref": "#/$defs/toolInfo" },
+        "git":    { "$ref": "#/$defs/toolInfo" },
+        "cuda":   { "$ref": "#/$defs/toolInfo" },
+        "ffmpeg": { "$ref": "#/$defs/toolInfo" }
+      }
+    },
+    "encoding": {
+      "type": "object",
+      "required": ["consoleCodePage", "needsUtf8Fix"],
+      "properties": {
+        "_source": { "type": "string" },
+        "consoleCodePage": { "type": "integer" },
+        "chcpCodePage": { "type": ["integer", "null"] },
+        "mavenOpts": { "type": ["string", "null"] },
+        "mavenHasUtf8": { "type": "boolean" },
+        "pythonIoEncoding": { "type": ["string", "null"] },
+        "needsUtf8Fix": { "type": "boolean" }
+      }
+    },
+    "mirrors": {
+      "type": "object",
+      "properties": {
+        "_source": { "type": "string" },
+        "pip": {
+          "type": "object",
+          "properties": {
+            "needsMirror": { "type": "boolean" },
+            "suggested": { "type": ["string", "null"] },
+            "currentIndex": { "type": ["string", "null"] }
+          }
+        },
+        "npm": {
+          "type": "object",
+          "properties": {
+            "currentRegistry": { "type": ["string", "null"] },
+            "needsMirror": { "type": "boolean" },
+            "suggested": { "type": ["string", "null"] }
+          }
+        },
+        "maven": {
+          "type": "object",
+          "properties": {
+            "settingsXml": { "type": ["string", "null"] },
+            "hasAliyunMirror": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": ["name", "root"],
+      "properties": {
+        "_source": { "type": "string" },
+        "name": { "type": "string" },
+        "root": { "type": "string" },
+        "baseFrameworkRoot": { "type": ["string", "null"] },
+        "description": { "type": "string" }
+      }
+    },
+    "javaModules": {
+      "type": "object",
+      "properties": {
+        "_source": { "type": "string" },
+        "parentPom": { "type": "string" },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "properties": {
+              "name": { "type": "string" },
+              "type": { "type": "string", "enum": ["library", "service", "gateway"] },
+              "hasApiServer": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "pythonServices": {
+      "type": "object",
+      "properties": {
+        "_source": { "type": "string" },
+        "interpreter": { "type": "string" },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "deps"],
+            "properties": {
+              "name": { "type": "string" },
+              "deps": { "type": "array", "items": { "type": "string" } },
+              "extraPkgs": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "devTools": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "frontendProject": {
+      "type": "object",
+      "properties": {
+        "_source": { "type": "string" },
+        "name": { "type": "string" },
+        "packageJson": { "type": "string" },
+        "framework": { "type": "string" },
+        "uiLibrary": { "type": "string" }
+      }
+    },
+    "infrastructure": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "host", "port"],
+        "properties": {
+          "_source": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["mysql", "redis", "rabbitmq", "minio", "nacos"] },
+          "host": { "type": "string" },
+          "port": { "type": "integer" },
+          "managementPort": { "type": "integer" },
+          "phase": { "type": "string", "enum": ["mvp", "phase2"] },
+          "reachable": { "type": "boolean" },
+          "database": { "type": "string" },
+          "username": { "type": "string" },
+          "bucket": { "type": "string" },
+          "namespace": { "type": "string" }
+        }
+      }
+    },
+    "gitConfig": {
+      "type": "object",
+      "properties": {
+        "_source": { "type": "string" },
+        "commitFormat": { "type": "string" },
+        "crlf": { "type": "string", "enum": ["input", "true", "false"] },
+        "quotepath": { "type": "boolean" },
+        "i18nCommitEncoding": { "type": "string" }
+      }
+    },
+    "mcpTools": {
+      "type": "object",
+      "properties": {
+        "_source": { "type": "string" },
+        "tools": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "serviceRegistry": {
+      "type": "object",
+      "required": ["java", "python", "frontend"],
+      "properties": {
+        "_source": { "type": "string" },
+        "java": { "type": "array", "items": { "$ref": "#/$defs/serviceEntry" } },
+        "python": { "type": "array", "items": { "$ref": "#/$defs/serviceEntry" } },
+        "frontend": { "type": "array", "items": { "$ref": "#/$defs/serviceEntry" } }
+      }
+    },
+    "serviceDependencyGraph": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string" }
+      }
+    },
+    "testing": {
+      "type": "object",
+      "properties": {
+        "_source": { "type": "string" },
+        "playwright": {
+          "type": "object",
+          "properties": {
+            "installed": { "type": "boolean" },
+            "browser": { "type": "string" }
+          }
+        },
+        "healthCheckInterval": { "type": "integer" },
+        "processManagement": { "type": "string" }
+      }
+    },
+    "aiEngine": {
+      "type": "object",
+      "properties": {
+        "_source": { "type": "string" },
+        "codex": {
+          "type": "object",
+          "properties": {
+            "cmd": { "type": "string" },
+            "execArgs": { "type": "string" },
+            "defaultModel": { "type": "string" },
+            "defaultLevel": { "type": "string" },
+            "promptVia": { "type": "string" },
+            "bomFreeUtf8": { "type": "boolean" },
+            "rateLimitCodes": { "type": "array", "items": { "type": "integer" } },
+            "rateLimitWaitSec": { "type": "integer" }
+          }
+        },
+        "claude": {
+          "type": "object",
+          "properties": {
+            "cmd": { "type": "string" },
+            "execArgs": { "type": "string" },
+            "allowedTools": { "type": "array", "items": { "type": "string" } },
+            "outputFormat": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "toolInfo": {
+      "type": "object",
+      "required": ["detected"],
+      "properties": {
+        "name": { "type": "string" },
+        "detected": { "type": "boolean" },
+        "path": { "type": ["string", "null"] },
+        "version": { "type": ["string", "null"] }
+      }
+    },
+    "serviceEntry": {
+      "type": "object",
+      "required": ["name", "port", "healthPath", "startupTimeout"],
+      "properties": {
+        "name": { "type": "string" },
+        "port": { "type": "integer" },
+        "module": { "type": "string" },
+        "healthPath": { "type": "string" },
+        "startupTimeout": { "type": "integer" }
+      }
+    }
+  }
+}
