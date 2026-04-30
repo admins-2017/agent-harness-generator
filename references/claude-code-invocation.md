@@ -17,7 +17,7 @@
 | **临时文件** | BOM-free UTF-8 | BOM-free UTF-8 |
 | **限流检测** | `status (409\|503\|429)` | `rate_limit\|overloaded` |
 | **模型选择** | `--model gpt-5.4` | 通过 API 配置 |
-| **推理等级** | `--level xhigh` | N/A |
+| **推理等级** | `-c model_reasoning_effort="xhigh"` | N/A |
 
 ---
 
@@ -33,12 +33,22 @@ function Invoke-Codex {
     [System.IO.File]::WriteAllText($promptFile, $PromptContent, $utf8NoBom)
 
     # 2. 通过 stdin 管道传给 codex.cmd
-    $codexArgs = "exec -C `"$ProjectRoot`" -s danger-full-access --model $Model --level $Level --ephemeral -"
+    # 注意：Codex CLI 0.125+ 不支持 --level，推理等级必须通过 -c model_reasoning_effort=... 传入。
+    # 使用数组参数，避免 .Split(' ') 破坏带空格/引号的路径和 -c 配置值。
+    $codexArgs = @(
+        "exec",
+        "-C", $ProjectRoot,
+        "-s", "danger-full-access",
+        "--model", $Model,
+        "-c", "model_reasoning_effort=`"$Level`"",
+        "--ephemeral",
+        "-"
+    )
 
     $oldPref = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
 
-    Get-Content $promptFile -Raw | & codex.cmd $codexArgs.Split(' ') 2>&1 | Tee-Object -FilePath $LogFile
+    Get-Content $promptFile -Raw | & codex.cmd @codexArgs 2>&1 | Tee-Object -FilePath $LogFile
 
     $exitCode = $LASTEXITCODE
     $ErrorActionPreference = $oldPref
@@ -63,7 +73,8 @@ function Invoke-Codex {
 2. **stdin 管道**：prompt 通过管道传入，不是命令行参数（prompt 可能很长）
 3. **`Tee-Object`**：同时输出到控制台和日志文件
 4. **`--ephemeral -`**：临时模式 + 从 stdin 读取
-5. **`$ErrorActionPreference = "Continue"`**：codex 的 stderr 输出不应终止脚本
+5. **`-c model_reasoning_effort="..."`**：Codex CLI 使用配置项传入推理等级，不生成已废弃/不支持的 `--level`
+6. **`$ErrorActionPreference = "Continue"`**：codex 的 stderr 输出不应终止脚本
 
 ---
 

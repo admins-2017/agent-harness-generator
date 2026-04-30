@@ -172,10 +172,7 @@ function Run-MultiStageVerify {
     }
 
     # ===== 阶段2: 服务启动 + E2E =====
-    $services = @()
-    if ($Task.e2e_services) {
-        $services = @($Task.e2e_services)
-    }
+    $services = Get-RequiredServices $Task
 
     if ($services.Count -eq 0) {
         Write-OK "无需启动服务，验证完成"
@@ -259,15 +256,47 @@ function Run-MultiStageVerify {
 # 加载 task.json
 $taskJsonPath = Join-Path $ProjectRoot "task.json"
 $taskData = Get-Content $taskJsonPath -Raw | ConvertFrom-Json
-$tasks = $taskData.tasks
+$tasks = @($taskData.tasks)
 
 # 僵尸恢复
-$zombies = $tasks | Where-Object { $_.status -eq "in_progress" }
+$zombies = @($tasks | Where-Object { $_.status -eq "in_progress" })
 foreach ($z in $zombies) {
     Write-WARN "恢复僵尸任务: $($z.id) → pending"
     $z.status = "pending"
 }
 if ($zombies.Count -gt 0) { Save-Tasks $tasks $taskJsonPath }
+
+function Reset-StartFromTask {
+    param(
+        [object[]]$Tasks,
+        [string]$TaskId
+    )
+
+    if (-not $TaskId) { return $false }
+
+    $matched = $Tasks | Where-Object { $_.id -eq $TaskId } | Select-Object -First 1
+    if (-not $matched) {
+        Write-WARN "StartFrom 指定任务不存在: $TaskId"
+        return $false
+    }
+
+    if ($matched.status -eq "completed") {
+        Write-WARN "StartFrom 指定任务已完成，不会重置: $TaskId"
+        return $true
+    }
+
+    if ($matched.status -ne "pending") {
+        Write-WARN "重置 StartFrom 任务状态: $TaskId ($($matched.status) → pending)"
+        $matched.status = "pending"
+        Save-Tasks $Tasks $taskJsonPath
+    }
+
+    return $true
+}
+
+if ($StartFrom) {
+    $null = Reset-StartFromTask -Tasks $tasks -TaskId $StartFrom
+}
 
 # DryRun 模式
 if ($DryRun) {
@@ -306,7 +335,7 @@ while ($true) {
 
     # 重新加载 task.json（防止外部修改）
     $taskData = Get-Content $taskJsonPath -Raw | ConvertFrom-Json
-    $tasks = $taskData.tasks
+    $tasks = @($taskData.tasks)
 
     $task = Get-NextTask $tasks
     if (-not $task) {
@@ -350,6 +379,15 @@ while ($true) {
         continue
     }
 
+    if (-not $result.Success) {
+        Write-FAIL "AI 引擎执行失败，跳过验证阶段"
+        $task.status = "failed"
+        Save-Tasks $tasks $taskJsonPath
+        Log-Progress $task.id "FAILED" "ai_engine_failed"
+        $failedCount++
+        continue
+    }
+
     # 多阶段验证
     $verifyOk = Run-MultiStageVerify $task
 
@@ -373,6 +411,18 @@ while ($true) {
             $retryLog = Join-Path $ProjectRoot "logs\$Engine-$($task.id)-attempt$($retry + 1).log"
 
             $retryResult = Invoke-AIEngine -PromptContent $retryPrompt -LogFile $retryLog
+            if ($retryResult.RateLimited) {
+                Write-WARN "API 限流，停止当前任务重试"
+                $task.status = "pending"
+                Save-Tasks $tasks $taskJsonPath
+                break
+            }
+
+            if (-not $retryResult.Success) {
+                Write-WARN "AI 引擎重试失败，跳过本轮验证"
+                continue
+            }
+
             $retryVerify = Run-MultiStageVerify $task
 
             if ($retryVerify) {
@@ -475,7 +525,7 @@ $($task.acceptance -join "`n- ")
 ```powershell
 # 在主循环结束后
 $taskData = Get-Content $taskJsonPath -Raw | ConvertFrom-Json
-$tasks = $taskData.tasks
+$tasks = @($taskData.tasks)
 
 $stats = @{
     completed = ($tasks | Where-Object { $_.status -eq "completed" }).Count

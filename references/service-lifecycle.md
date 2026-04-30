@@ -60,6 +60,10 @@ foreach ($svc in $envJson.serviceRegistry.frontend) {
 
 从 `env.json.serviceDependencyGraph` 加载，测试某服务时自动启动其所有依赖。
 
+> 关键语义：如果任务显式写了 `e2e_services`，必须完全尊重该字段。
+> `e2e_services: []` 表示“本任务只跑快速门控，不启动任何服务”，不能再从 `Task.service` 或依赖图推断服务。
+> 只有旧版任务缺少 `e2e_services` 字段时，才允许按 `serviceDependencyGraph` 做兼容性推断。
+
 ```powershell
 $script:ServiceDeps = @{}
 $depGraph = $envJson.serviceDependencyGraph
@@ -77,12 +81,20 @@ function Get-RequiredServices {
     $serviceName = $Task.service
     $required = @()
 
-    # 如果 task 有 e2e_services 字段，直接使用
-    if ($Task.e2e_services -and $Task.e2e_services.Count -gt 0) {
+    # 如果 task 显式声明了 e2e_services，完全尊重声明值。
+    # 空数组是合法值，表示无需启动服务；不要再从 serviceDependencyGraph 推断。
+    $hasExplicitE2eServices = $Task.PSObject.Properties.Name -contains "e2e_services"
+    if ($hasExplicitE2eServices) {
+        if ($null -eq $Task.e2e_services) {
+            return @()
+        }
         return @($Task.e2e_services)
     }
 
-    # 否则从依赖图推断
+    # 兼容旧版 task.json：缺少 e2e_services 字段时，才从依赖图推断
+    if (-not $serviceName) {
+        return @()
+    }
     if ($script:ServiceDeps.ContainsKey($serviceName)) {
         $deps = $script:ServiceDeps[$serviceName]
         foreach ($dep in $deps) {

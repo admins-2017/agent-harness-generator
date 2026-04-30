@@ -66,7 +66,7 @@
 | 字段 | 作用 | run-loop 处理 |
 |------|------|-------------|
 | `e2e_test` | 快速门控（编译/构建/lint） | 阶段1：失败则不启动服务 |
-| `e2e_services` | 需启动的服务列表 | 阶段2：依赖图补全 → 拓扑排序启动 |
+| `e2e_services` | 需启动的服务列表 | 阶段2：显式列表为空则不启动；非空列表再按依赖图补全并拓扑排序启动 |
 | `e2e_api_test` | API/HTTP 测试命令 | 阶段3a：服务健康后执行 |
 | `e2e_playwright` | Playwright 浏览器测试 | 阶段3b：前端 dev server 就绪后执行 |
 | `e2e_db_verify` | 数据库验证 SQL | 阶段3c：通过 mysql MCP 执行 |
@@ -131,6 +131,8 @@
   "e2e_playwright": null
 }
 ```
+
+`e2e_services: []` 是强语义：run-loop 必须只执行 `e2e_test` 快速门控并直接结束验证，不能因为 `service` 字段或 `serviceDependencyGraph` 存在就自动启动后端、前端或其依赖。
 
 从 L5（服务骨架）开始，e2e_services 有值：
 
