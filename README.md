@@ -128,4 +128,4 @@ agent-harness-generator/           ← 整个目录即为 Skill，安装到 ~/.c
 
 ## License
 
-Internal use only.
+This project is licensed under the Apache License 2.0. See [LICENSE](./LICENSE) for details.
