@@ -1,3 +1,5 @@
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](./LICENSE)
+
 # Agent Harness Generator
 
 > 自动探测开发环境 + 分析设计文档 → 生成完整的 Long-Running Agent Harness（AGENTS.md + task.json + init.ps1 + run-loop.ps1），兼容 Claude Code 和 OpenAI Codex CLI。
